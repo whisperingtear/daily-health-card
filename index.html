@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>每日健康日签</title>
+  <style>
+    :root {
+      --bg: #efeae0;
+      --surface: #fbf9f4;
+      --ink: #222724;
+      --ink-sub: #5c645f;
+      --accent: #2e5b4c;
+      --accent-hover: #23473b;
+      --border: #ddd5c7;
+      --shadow: 0 14px 36px rgba(34, 39, 36, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #f7f4ec 0%, var(--bg) 100%);
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 40px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-sub);
+    }
+
+    .date-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .date-picker-wrap input[type="date"] {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .card-stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-frame {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      background: #f6f3ec;
+      border: 1px solid rgba(180, 170, 154, 0.35);
+      position: relative;
+    }
+
+    #card-preview {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-touch-callout: default;
+    }
+
+    #card-canvas {
+      display: none;
+    }
+
+    .hint-pill {
+      font-size: 13px;
+      color: var(--ink-sub);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      text-align: center;
+    }
+
+    .controls {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 4px 14px rgba(34, 39, 36, 0.04);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 11px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.08s ease;
+    }
+
+    .btn:hover {
+      background: #f4efe6;
+      border-color: #c8beae;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 13px 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    body.only-card {
+      padding: 0;
+      background: transparent;
+      min-height: auto;
+    }
+
+    body.only-card .app-shell {
+      max-width: none;
+      width: 1080px;
+      gap: 0;
+    }
+
+    body.only-card .topbar,
+    body.only-card .hint-pill,
+    body.only-card .controls {
+      display: none;
+    }
+
+    body.only-card .card-frame {
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      color: var(--ink-sub);
+      white-space: nowrap;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-size: 12px;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .swatch.active {
+      border-color: var(--accent);
+      background: #eef4f1;
+      font-weight: 600;
+    }
+
+    .swatch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .note-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .note-input-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .note-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .note-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-clear {
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--ink-sub);
+    }
+
+    .category-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-chip {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink-sub);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cat-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 14px 12px 32px;
+      }
+      .btn {
+        font-size: 13px;
+        padding: 10px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">每日健康日签</span>
+        <span class="brand-sub">顺时而养</span>
+      </div>
+      <label class="date-picker-wrap" aria-label="选择日期">
+        <input id="date-input" type="date" />
+      </label>
+    </header>
+
+    <section class="card-stage">
+      <div class="card-frame">
+        <img id="card-preview" alt="每日健康日签高清卡片" />
+        <canvas id="card-canvas" width="1080" height="1520"></canvas>
+      </div>
+      <div class="hint-pill">手机长按上方图片即可直接转发或保存</div>
+    </section>
+
+    <section class="controls">
+      <div class="btn-row">
+        <button class="btn" id="btn-next-entry" type="button">换一条科普</button>
+        <button class="btn" id="btn-next-greeting" type="button">换一句问候</button>
+        <button class="btn" id="btn-reset-today" type="button">回到今日</button>
+      </div>
+
+      <div class="category-bar" id="category-bar"></div>
+
+      <div class="swatch-row">
+        <span class="field-label">卡片配色</span>
+        <div class="swatches" id="swatch-list"></div>
+      </div>
+
+      <div class="note-box">
+        <label class="field-label" for="note-input">添一句暖心附言（选填，不填则卡片保持留白）</label>
+        <div class="note-input-wrap">
+          <input id="note-input" class="note-input" type="text" maxlength="40" placeholder="例如：这周六回去一起吃晚饭" />
+          <button class="btn btn-clear" id="btn-clear-note" type="button">清空</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-download" type="button">保存高清卡片（PNG）</button>
+    </section>
+  </main>
+
+  <script>
+    const KB = {
+  "version": "1",
+  "themes": [
+    {
+      "id": "pine",
+      "name": "松柏暖绿",
+      "paper": "#F6F3EC",
+      "paperDeep": "#ECE7DC",
+      "cardBg": "#FDFBF7",
+      "accent": "#2E5B4C",
+      "accentSoft": "#E4EFEA",
+      "highlightBg": "#E6F1EC",
+      "ink": "#222724",
+      "inkSub": "#5A625D",
+      "inkMuted": "#858B87",
+      "border": "#D9D2C4",
+      "seal": "#A84A3A"
+    },
+    {
+      "id": "cinnabar",
+      "name": "岁朝朱砂",
+      "paper": "#F8F3EC",
+      "paperDeep": "#EFE6DA",
+      "cardBg": "#FFFDF9",
+      "accent": "#9A3F32",
+      "accentSoft": "#F5E7E4",
+      "highlightBg": "#F7E9E6",
+      "ink": "#26211F",
+      "inkSub": "#625854",
+      "inkMuted": "#8E847E",
+      "border": "#DFD4C6",
+      "seal": "#9A3F32"
+    },
+    {
+      "id": "indigo",
+      "name": "青瓷黛蓝",
+      "paper": "#F3F5F6",
+      "paperDeep": "#E6ECEF",
+      "cardBg": "#FBFDFE",
+      "accent": "#2D4F6C",
+      "accentSoft": "#E4EDF4",
+      "highlightBg": "#E6EFF6",
+      "ink": "#1F262C",
+      "inkSub": "#54606A",
+      "inkMuted": "#808C96",
+      "border": "#CFD9E0",
+      "seal": "#A64B3C"
+    },
+    {
+      "id": "terracotta",
+      "name": "秋林暖陶",
+      "paper": "#F7F2EA",
+      "paperDeep": "#ECE3D5",
+      "cardBg": "#FEFBF6",
+      "accent": "#8C5835",
+      "accentSoft": "#F3E9DF",
+      "highlightBg": "#F5EBDF",
+      "ink": "#27221E",
+      "inkSub": "#645950",
+      "inkMuted": "#91857A",
+      "border": "#DDD2C2",
+      "seal": "#9E4738"
+    }
+  ],
+  "categories": {
+    "diet": { "label": "膳食营养", "weekday": 1 },
+    "sleep": { "label": "睡眠起居", "weekday": 2 },
+    "monitor": { "label": "健康自测", "weekday": 3 },
+    "move": { "label": "运动护关节", "weekday": 4 },
+    "myth": { "label": "科普辟谣", "weekday": 5 },
+    "season": { "label": "顺时防护", "weekday": 6 },
+    "care": { "label": "日常养护", "weekday": 0 }
+  },
+  "greetings": [
+    { "id": "g01", "season": "winter", "text": "早安，岁暮天寒，醒来先在暖被窝里缓半分钟再起身，出门别忘护好颈肩。" },
+    { "id": "g02", "season": "winter", "text": "新的一天开始了，冬日晨起风凉，不急着早出门，在家喝杯温水暖暖胃。" },
+    { "id": "g03", "season": "winter", "text": "天冷更要顺着性子慢点过，吃口热乎饭，下午晒晒太阳，平安舒心最要紧。" },
+    { "id": "g04", "season": "winter", "text": "早安，屋里干燥时多抿两口温白水，手脚暖和了，一整天精气神都足。" },
+    { "id": "g05", "season": "winter", "text": "寒风起时添件背心，出门步子放稳放慢，愿今天处处顺当、身上暖和。" },
+    { "id": "g06", "season": "winter", "text": "数九天冷，买菜散步挑太阳出来的时候去，凡事不赶时间，舒服最重要。" },
+    { "id": "g07", "season": "winter", "text": "早安，冬天的日子宜藏不宜躁，早睡晚起一点没关系，把精神养足。" },
+    { "id": "g08", "season": "winter", "text": "天凉记得保护好膝盖和脚踝，晚上回家烫烫脚、歇歇神，愿今天好胃口好心情。" },
+    { "id": "g09", "season": "winter", "text": "清晨微寒，先穿好外套再去阳台或楼道，冷热交替时多留个心眼儿。" },
+    { "id": "g10", "season": "winter", "text": "愿今天风轻日暖，茶是温的，饭是香的，日子安稳又踏实。" },
+    { "id": "g11", "season": "spring", "text": "早安，春风虽柔仍有倒春寒，厚衣裳别急着全收，早晚记得搭件外套。" },
+    { "id": "g12", "season": "spring", "text": "草木渐舒，晴好的日子里下楼走一走，晒晒温和的太阳，心情也会亮堂起来。" },
+    { "id": "g13", "season": "spring", "text": "春季昼夜温差大，穿衣方便增减最省心，愿今天神清气爽、步履轻快。" },
+    { "id": "g14", "season": "spring", "text": "早安，风大干燥的日子多喝温水、多吃时令青菜，把身子调理得舒舒服服。" },
+    { "id": "g15", "season": "summer", "text": "早安，天热出门带把遮阳伞和小水杯，避开正午日头，午后歇上一小会儿。" },
+    { "id": "g16", "season": "summer", "text": "夏日出汗多，白开水和淡茶慢慢补，空调房里别贪凉，护住肩颈和肚子。" },
+    { "id": "g17", "season": "summer", "text": "清晨凉爽正好散散步，午后安心纳凉，愿今天清凉舒心、胃口常开。" },
+    { "id": "g18", "season": "summer", "text": "三伏天饮食宜清淡新鲜，瓜果别从冰箱拿出来就急着吃，室温放一会儿更护胃。" },
+    { "id": "g19", "season": "autumn", "text": "早安，秋风起、露水凉，早晚出门添件薄衫，多喝温水润润秋燥。" },
+    { "id": "g20", "season": "autumn", "text": "天高云淡的好时节，适合慢慢散步、赏赏秋色，愿今天眼明心静、安稳顺遂。" },
+    { "id": "g21", "season": "autumn", "text": "秋日昼夜凉热差得多，晚上睡觉盖好腹部和双脚，一夜安眠到天亮。" },
+    { "id": "g22", "season": "autumn", "text": "早安，换季时节奏放慢些，三餐规律、早些休息，顺顺利利度过每一天。" },
+    { "id": "g23", "season": "all", "text": "早安，新的一天不慌不忙，吃好早餐，把今天过得松快又踏实。" },
+    { "id": "g24", "season": "all", "text": "日常琐事慢慢来，身体舒服排第一，愿今天吃得香、睡得稳。" },
+    { "id": "g25", "season": "all", "text": "早安，记得站起来伸伸懒腰、活动活动肩膀，好状态都是日常点滴养出来的。" },
+    { "id": "g26", "season": "all", "text": "一餐一饭皆是养护，平平安安就是好日子，愿今天顺心惬意。" },
+    { "id": "g27", "season": "all", "text": "早安，遇事放宽心，走路放慢步，喝水勤抿口，简简单单最养人。" },
+    { "id": "g28", "season": "all", "text": "日子细水长流，把作息稳住、把心情放轻，愿今天满是小确幸。" },
+    { "id": "g29", "season": "all", "text": "早安，累了就靠着歇会儿，饿了就好好吃饭，把自己照顾舒坦比什么都强。" },
+    { "id": "g30", "season": "all", "text": "清晨问候一声安好，愿今天眉目舒展、脚步稳健，处处皆顺意。" }
+  ],
+  "solarTerms": {
+    "2026": [
+      ["小寒", 1, 5], ["大寒", 1, 20], ["立春", 2, 4], ["雨水", 2, 18],
+      ["惊蛰", 3, 5], ["春分", 3, 20], ["清明", 4, 5], ["谷雨", 4, 20],
+      ["立夏", 5, 5], ["小满", 5, 21], ["芒种", 6, 5], ["夏至", 6, 21],
+      ["小暑", 7, 7], ["大暑", 7, 23], ["立秋", 8, 7], ["处暑", 8, 23],
+      ["白露", 9, 7], ["秋分", 9, 23], ["寒露", 10, 8], ["霜降", 10, 23],
+      ["立冬", 11, 7], ["小雪", 11, 22], ["大雪", 12, 7], ["冬至", 12, 22]
+    ],
+    "2027": [
+      ["小寒", 1, 5], ["大寒", 1, 20], ["立春", 2, 4], ["雨水", 2, 19],
+      ["惊蛰", 3, 6], ["春分", 3, 21], ["清明", 4, 5], ["谷雨", 4, 20],
+      ["立夏", 5, 6], ["小满", 5, 21], ["芒种", 6, 6], ["夏至", 6, 21],
+      ["小暑", 7, 7], ["大暑", 7, 23], ["立秋", 8, 8], ["处暑", 8, 23],
+      ["白露", 9, 8], ["秋分", 9, 23], ["寒露", 10, 8], ["霜降", 10, 23],
+      ["立冬", 11, 7], ["小雪", 11, 22], ["大雪", 12, 7], ["冬至", 12, 22]
+    ],
+    "2028": [
+      ["小寒", 1, 6], ["大寒", 1, 20], ["立春", 2, 4], ["雨水", 2, 19],
+      ["惊蛰", 3, 5], ["春分", 3, 20], ["清明", 4, 4], ["谷雨", 4, 19],
+      ["立夏", 5, 5], ["小满", 5, 20], ["芒种", 6, 5], ["夏至", 6, 21],
+      ["小暑", 7, 6], ["大暑", 7, 22], ["立秋", 8, 7], ["处暑", 8, 22],
+      ["白露", 9, 7], ["秋分", 9, 22], ["寒露", 10, 8], ["霜降", 10, 23],
+      ["立冬", 11, 7], ["小雪", 11, 22], ["大雪", 12, 6], ["冬至", 12, 21]
+    ]
+  },
+  "entries": [
+    {
+      "id": "diet-01",
+      "category": "diet",
+      "season": "all",
+      "title": "做菜控盐不超过 5 克，更要留意“隐形盐”",
+      "body": "膳食指南建议每人每天食盐不超过 5 克，大约相当于平平一啤酒瓶盖的量。随着年纪增长，味觉容易变淡，不知不觉就会多放盐。【除了食盐，酱油、豆瓣酱、咸菜和腊味里的“隐形盐”往往更高。】炒菜临出锅再撒盐，咸味留在表面，用盐少却照样提味。",
+      "action": "今天做菜试试出锅前再放盐，多用葱姜蒜或醋来提鲜。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "diet-02",
+      "category": "diet",
+      "season": "all",
+      "title": "每天喝够 1500—1700 毫升水，别等渴了再喝",
+      "body": "口渴信号往往滞后于身体实际缺水，尤其天气冷或室内开暖气时，更容易忘记喝水。【温和气候下每天宜饮白水或淡茶 1500—1700 毫升，重点在于少量多次，每次喝 100—150 毫升。】一次性猛灌不仅吸收率低，还容易增加心肾短时负担。",
+      "action": "手边放一只固定杯子，上午和下午各安稳喝完两三杯温水。",
+      "source": "《中国老年人膳食指南（2022）》"
+    },
+    {
+      "id": "diet-03",
+      "category": "diet",
+      "season": "all",
+      "title": "每天一个完整鸡蛋，不必把蛋黄丢掉",
+      "body": "不少人担心胆固醇高，吃鸡蛋时习惯只吃蛋白扔蛋黄。其实膳食指南明确推荐【每天吃一个完整鸡蛋，不弃蛋黄。】蛋黄富含优质蛋白、卵磷脂、维生素 D 与叶黄素，对保护视力和维持肌肉都很重要；平时吃水煮蛋或蒸蛋羹，既少油又好消化。",
+      "action": "明天早餐安排一只水煮蛋或嫩蒸蛋，蛋白蛋黄一起吃。",
+      "source": "《中国老年人膳食指南（2022）》"
+    },
+    {
+      "id": "diet-04",
+      "category": "diet",
+      "season": "all",
+      "title": "每天蔬菜不少于 300 克，深色蔬菜要占一半",
+      "body": "绿叶菜、西兰花、胡萝卜、紫甘蓝、西红柿等深色蔬菜，所含的维生素、叶黄素和膳食纤维通常比浅色蔬菜更丰富。【每天吃够 300 克以上新鲜蔬菜，并让深色蔬菜占到一半左右，】有助于平稳餐后血糖、促进肠道蠕动；牙口不好可以把菜切细炖软，但尽量不过久油炒。",
+      "action": "午饭和晚饭看看餐盘，每顿尽量保证有一道深绿色叶菜。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "diet-05",
+      "category": "diet",
+      "season": "all",
+      "title": "鲜果每天 200—350 克，榨成果汁反而不划算",
+      "body": "把水果榨成汁喝看似省牙口，却会把最宝贵的膳食纤维滤掉，同时让果糖变成游离糖，喝下去后血糖升得更快、饱腹感还差。【健康吃水果优先直接吃鲜果，每天约 200—350 克，相当于一个中等苹果加一小把莓果或一个橘子。】牙口偏弱时切薄片或蒸软吃更合适。",
+      "action": "上下午加餐选一份时令鲜果，尽量完整咀嚼少榨汁。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "diet-06",
+      "category": "diet",
+      "season": "all",
+      "title": "年纪渐长更要吃够优质蛋白，光喝清粥易掉肌肉",
+      "body": "很多家庭习惯早晚一碗白粥配咸菜，吃得清淡却容易蛋白质不足，久而久之腿脚越来越没劲。【膳食宝塔建议每天摄入动物性食物约 120—150 克，鱼虾、瘦肉、鸡蛋搭配着吃，再加上豆制品和奶类。】把清淡理解成“少油少盐”，而不是“只吃素不吃肉”。",
+      "action": "今天三餐留心检查：每顿饭里尽量都有蛋、奶、豆、鱼或瘦肉中的一样。",
+      "source": "《中国老年人膳食指南（2022）》"
+    },
+    {
+      "id": "diet-07",
+      "category": "diet",
+      "season": "all",
+      "title": "主食粗细搭配，但杂粮不是越多越硬越好",
+      "body": "全谷物和杂豆能放缓血糖上升速度，膳食指南推荐每天吃全谷物和杂豆 50—150 克。【不过消化功能偏弱时，杂粮不必追求“全粗粮”，大米里掺三分之一燕麦、小米或红豆，提前浸泡煮软即可。】既保留膳食纤维，又不容易引起腹胀反酸。",
+      "action": "下回焖米饭时抓一小把小米、燕麦或糙米提前泡软一起煮。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "diet-08",
+      "category": "diet",
+      "season": "all",
+      "title": "每日烹调油 25—30 克，控油壶比凭感觉倒更准",
+      "body": "直接拎大桶油往锅里倒，一顿炒菜很容易就超过全天推荐量。【每人每天烹调油宜控制在 25—30 克，约相当于普通白瓷勺两勺半到三勺。】多用清蒸、白灼、炖煮和凉拌，家里备一把带刻度的控油壶，不用费心算，一眼就知道今天油够不够。",
+      "action": "本周多做两道清蒸或炖煮菜，减少反复油炸和重油红烧。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "sleep-01",
+      "category": "sleep",
+      "season": "winter",
+      "title": "冬天晚上口干，睡前别猛喝一大杯水",
+      "body": "冬季室内开暖气或空调，空气湿度低，晚上临睡前常常觉得嘴干。此时猛灌一大杯水，不仅容易半夜频频起夜打断深度睡眠，起身受凉还会引起血压波动。【更稳妥的办法是把饮水匀在白天，睡前 1 小时只抿两口温水润喉即可，】同时可在卧室放盆清水或开加湿器。",
+      "action": "把全天大部分水安排在下午四点前喝完，今晚睡个安稳整觉。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "sleep-02",
+      "category": "sleep",
+      "season": "all",
+      "title": "黄金午睡 10—20 分钟，睡太久反而越睡越昏",
+      "body": "中午歇一会儿确实养神，但并非睡越久越补。【权威科普建议午睡控制在 10—20 分钟，最多不超过 30 分钟，】这时仍处于浅睡眠阶段，醒来头脑清爽也不耽误夜里入睡。如果一睡超过 1 小时，进入深睡眠后被叫醒，反而容易头沉乏力、影响夜间节律。",
+      "action": "饭后先屋里慢走十分钟，午睡前定个 25 分钟的轻柔闹钟。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "sleep-03",
+      "category": "sleep",
+      "season": "winter",
+      "title": "醒来别急着掀被下床，记住“三个半分钟”",
+      "body": "人从平躺突然站起来，血液一时来不及回流到大脑，很容易眼前发黑、头晕摔倒，冬日清晨血管偏收缩时尤为明显。【醒后先平躺半分钟活动下手脚，再慢慢坐起靠床半分钟，最后双腿垂在床边坐半分钟再站立。】短短一分半钟，能帮心脑血管平稳过渡。",
+      "action": "明天早上醒来，不着急抢时间，舒舒服服做完三个半分钟再起身。",
+      "source": "国家卫健委 / 中华医学会科普"
+    },
+    {
+      "id": "sleep-04",
+      "category": "sleep",
+      "season": "winter",
+      "title": "睡前泡脚贵在“温而不烫”，水温约 40℃ 刚好",
+      "body": "很多人觉得泡脚水越烫、泡到满头大汗才解乏，其实水温过高会刺激血管急剧扩张，容易引发头晕心慌；若伴有下肢神经敏感度下降或糖尿病，还可能不知不觉烫伤皮肤。【泡脚水温控制在 38—42℃（手腕试着温热不烫），时间 15 分钟左右、后背微微发热即可。】",
+      "action": "今晚泡脚先用手腕内侧试温，擦干脚后马上套上宽松棉袜保暖。",
+      "source": "北京协和医院健康科普"
+    },
+    {
+      "id": "sleep-05",
+      "category": "sleep",
+      "season": "all",
+      "title": "睡前 1 小时把手机放下，比数羊更容易入睡",
+      "body": "晚上躺在关灯的卧室刷手机，屏幕发出的短波蓝光会给大脑发送“还是白天”的信号，抑制褪黑素分泌；短视频里的强烈情绪和声音也会让神经持续兴奋。【睡前 1 小时调暗灯光、远离手机，换成听段轻柔评书或做几次慢呼吸，】入睡会顺畅很多。",
+      "action": "今晚把手机放在离枕头一臂远的地方充电，早半小时闭眼养神。",
+      "source": "国家卫健委睡眠健康科普"
+    },
+    {
+      "id": "sleep-06",
+      "category": "sleep",
+      "season": "all",
+      "title": "晚饭吃七分饱，尽量在睡前 2—3 小时结束",
+      "body": "晚饭吃得太晚、太油腻，到了躺下时间胃里还在辛苦消化，不仅容易反酸烧心，胃肠持续工作也会让夜间睡眠变浅、多梦易醒。【晚饭安排在睡前 2—3 小时，吃七分饱，主食和菜肴清淡易消化，】如果实在晚睡前略微有点饿，喝半杯温牛奶或吃两片苏打饼干即可。",
+      "action": "今晚晚饭少盛两口，饭后半小时在屋里溜达一会儿再坐下看电视。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "sleep-07",
+      "category": "sleep",
+      "season": "all",
+      "title": "半夜起夜别摸黑，一盏感应小夜灯很管用",
+      "body": "夜间光线昏暗、刚醒来意识还没完全清醒，卧室到卫生间这段路是居家摔倒的高发地带；但突然打开刺眼大顶灯，又会彻底冲散睡意。【在床边踢脚线和过道装一盏暖黄色低位感应小夜灯，】脚一落地柔和照亮地面，既看得清障碍物，又不刺眼、回床能接着睡。",
+      "action": "睡前顺手收好床边拖鞋和过道杂物，保证夜间走动一路畅通。",
+      "source": "中国疾控中心预防跌倒科普"
+    },
+    {
+      "id": "sleep-08",
+      "category": "sleep",
+      "season": "all",
+      "title": "固定起床时间，比熬夜后补觉更能稳住生物钟",
+      "body": "偶尔一夜没睡好不用过度焦虑，最怕因为没睡够而白天长时间赖床或午睡两三个小时，结果把当晚的睡眠债全提前透支了。【每天尽量在差不多时间起床，早上拉开窗帘接触自然光，】生物钟很快就会自动校回正轨，夜里自然更有困意。",
+      "action": "早上醒来拉开窗帘见见亮光，给身体一个清晰的清醒信号。",
+      "source": "国家卫健委睡眠健康科普"
+    },
+    {
+      "id": "monitor-01",
+      "category": "monitor",
+      "season": "all",
+      "title": "在家量血压做到这三点，读数才靠谱",
+      "body": "很多时候血压计测不准，其实差在姿势和时机。2024 年新版高血压指南建议：【使用上臂式电子血压计，测前先安静坐满 5 分钟，测时裸露上臂，袖带中心与心脏保持同一高度，双脚平放不翘腿、不说话。】袖带下缘距肘窝两横指，松紧以刚好塞进一两根手指为宜。",
+      "action": "下次量血压前先靠着椅背歇足 5 分钟，连测两次取个记录。",
+      "source": "《中国高血压防治指南（2024年修订版）》"
+    },
+    {
+      "id": "monitor-02",
+      "category": "monitor",
+      "season": "all",
+      "title": "家庭血压 135/85，为什么和医院的 140/90 不一样？",
+      "body": "不少人在家量出 138/86 觉得“没到 140 就没事”，其实家里和医院的参考线并不同。在医院容易紧张出现“白大衣效应”，【所以诊室标准是 140/90 mmHg，而家庭放松状态下连续 5—7 天平均值达到 135/85 mmHg 就需要引起重视并咨询医生。】",
+      "action": "把每次在家测的日期、时间和数值记在小本子上，复诊时一并带去。",
+      "source": "《中国高血压防治指南（2024年修订版）》"
+    },
+    {
+      "id": "monitor-03",
+      "category": "monitor",
+      "season": "all",
+      "title": "记住“中风 120”三字口诀，关键时刻抢时间",
+      "body": "脑卒中救治讲究争分夺秒，牢记国家卫健委推广的【“中风 120”口诀：1 看一张脸是否口角歪斜不对称；2 查两只胳膊平举是否一侧无力下垂；0（聆）听说话是否含糊不清或听不懂。】只要突然出现其中任何一项，切忌抱有“歇歇就好”的侥幸，立即拨打 120。",
+      "action": "默念一遍“1看脸、2查臂、0听语”，心里有底、遇事不慌。",
+      "source": "国家卫健委脑卒中防治科普"
+    },
+    {
+      "id": "monitor-04",
+      "category": "monitor",
+      "season": "all",
+      "title": "晨起量血压，选在排空尿、吃药和早饭之前",
+      "body": "憋尿、刚吃完热乎早饭或刚走动完，都会让血压读数短暂偏高；吃过降压药再测，则反映不了药效在清晨谷底时的真实控制水平。【规范的晨起自测安排在起床后 1 小时内、排空膀胱、服降压药和吃早饭之前，】早晚各测 2 次，每次间隔约 1 分钟。",
+      "action": "把电子血压计放在餐桌或客厅顺手位置，按固定节奏监测更准确。",
+      "source": "《中国高血压防治指南（2024年修订版）》"
+    },
+    {
+      "id": "monitor-05",
+      "category": "monitor",
+      "season": "winter",
+      "title": "天气转冷血压易波动，千万别凭感觉自行停药",
+      "body": "气温下降时人体外周血管自然收缩，冬天血压常常比夏天高出一些；反之天热时又可能略降。【如果发现连续几天数值明显偏高或偏低，正确做法是记录好数值去请医生调整方案，切不可因为“今天没头晕”就自己减药或停药，】血压骤升骤降对血管冲击更大。",
+      "action": "换季降温这几周，适当增加家庭量血压的频次，做到心中有数。",
+      "source": "中华医学会心血管病学分会科普"
+    },
+    {
+      "id": "monitor-06",
+      "category": "monitor",
+      "season": "all",
+      "title": "体检要求“空腹”，并不等于一口水都不能喝",
+      "body": "常规空腹抽血一般要求禁食 8—12 小时，【但早晨起床后抿 50—100 毫升白开水润喉、或者用一小口白水送服必须早起吃的降压药，通常不会影响肝肾功能和血糖结果。】真正不能喝的是豆浆、牛奶、含糖饮料和浓茶，更别为了“空腹”擅自漏服降压药。",
+      "action": "下次体检前一天晚上八点后不再进食，清晨备一小口白开水即可。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "monitor-07",
+      "category": "monitor",
+      "season": "all",
+      "title": "自测指尖血糖，采血时别用力硬挤手指",
+      "body": "扎针后如果出血少，很多人习惯使劲捏指尖把血挤出来。这么做容易把组织液一起挤进血滴里，稀释血液导致读数偏低、出现误差。【采血前用温水洗净并甩手或垂手半分钟促进循环，选指腹两侧神经较少的部位采血，】轻轻顺推即可，第一滴血可擦掉测第二滴。",
+      "action": "若家里需要测血糖，记得先用温水洗手擦干再采血，不需过度挤压。",
+      "source": "中国糖尿病防治相关健康科普"
+    },
+    {
+      "id": "monitor-08",
+      "category": "monitor",
+      "season": "all",
+      "title": "体检报告上的小箭头别急着吓自己，看趋势更重要",
+      "body": "拿到体检单看到几个向上或向下的箭头，很容易越查手机越焦虑。其实不少单项指标轻度波动，可能和体检前没睡好、喝水少或一过性劳累有关。【最省心的做法是把近两年的体检报告叠在一起，交给医生结合症状看变化趋势，】既不漏掉隐患，也不自己吓自己。",
+      "action": "找个文件袋把每年的体检单按年份收在一起，复查对比一目了然。",
+      "source": "北京协和医院健康科普"
+    },
+    {
+      "id": "move-01",
+      "category": "move",
+      "season": "all",
+      "title": "主动活动每天约 6000 步，不必盲目攀比两三万步",
+      "body": "朋友圈晒步数动辄两万步，但走得过猛过久，膝关节软骨反而容易磨损发酸。【膳食与运动指南建议每天主动身体活动达到约 6000 步，步态稳健、微微出汗、能顺畅说话就是很好的强度。】把锻炼融入日常买菜、饭后散步，细水长流比突击猛走更养人。",
+      "action": "今天挑气温舒适的时段出门舒缓散步 20—30 分钟，不追速度。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "move-02",
+      "category": "move",
+      "season": "all",
+      "title": "预防跌倒，记住这十二个字最实用",
+      "body": "居家与外出最怕无意间摔一跤。国家卫健委倡导的防跌倒十二字口诀非常顺口：【要锻炼、要服老、要适老、早治疗。】意思是平时练好下肢力量和平衡；登高取物、赶公交不逞强；家里浴室防滑、过道清爽；如果常有头晕或视物模糊，早些去医院查明原因。",
+      "action": "检查一下家里常用拖鞋鞋底是否磨平，磨滑了及时换双防滑款。",
+      "source": "国家卫健委 / 中国疾控中心"
+    },
+    {
+      "id": "move-03",
+      "category": "move",
+      "season": "winter",
+      "title": "冬天散步不必摸黑起早，等太阳升高再出门",
+      "body": "清晨六七点往往是一天中气温最低、地面易有霜露、同时人体血压自然偏高的“晨峰”时段，迎着冷风快走容易给心脑血管添负担。【冬日户外活动最好推迟到上午 9—10 点太阳出来、气温回升以后，】出门戴好帽子和围巾，把身体活动开再加步频。",
+      "action": "天冷时把户外散步挪到上午十点左右或下午三点前，顺便晒太阳。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "move-04",
+      "category": "move",
+      "season": "all",
+      "title": "不止要散步，每周练两次腿部力量更护膝",
+      "body": "很多人以为保护膝盖就该“一动不动”，其实大腿前侧肌肉越有力，走路时帮膝关节分担的压力就越大。【除了散步等有氧运动，指南还特别重视温和的抗阻与平衡练习，】比如扶着牢固椅背慢慢踮脚尖、坐姿伸直小腿勾脚坚持 5 秒，在家安全就能练。",
+      "action": "今天看电视时坐姿伸直一条腿勾勾脚尖，左右各做 10 次练练腿力。",
+      "source": "《中国老年人膳食指南（2022）》"
+    },
+    {
+      "id": "move-05",
+      "category": "move",
+      "season": "all",
+      "title": "保护膝关节，日常少做深蹲、久跪和提重物爬楼",
+      "body": "平地行走时膝盖承受的压力较温和，但蹲着择菜、跪着擦地或拎着沉重菜篮一口气爬楼梯，膝盖承受的负荷会成倍增加。【日常择菜尽量坐小板凳，提重物用拉杆小推车，上下楼梯放慢脚步扶好扶手，】省下的每一次磨损都是在给关节攒寿命。",
+      "action": "出门采购较重蔬果时拉上折叠小推车，帮膝盖和腰背减减负。",
+      "source": "中华医学会骨科健康科普"
+    },
+    {
+      "id": "move-06",
+      "category": "move",
+      "season": "all",
+      "title": "看电视刷手机别久坐，每小时起身活动 3 分钟",
+      "body": "哪怕早上锻炼过，如果白天一坐就是两三个小时不动，下肢血流也会变慢，容易腿脚发沉、腰背僵硬。【每隔 45—60 分钟就起身倒杯水、在屋里来回走两分钟、顺便活动下脚踝和肩颈，】这一小段打断久坐的动作，对血管和腰椎益处很大。",
+      "action": "今天每看完一集节目或刷会儿手机，就站起来走动两三分钟。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "move-07",
+      "category": "move",
+      "season": "all",
+      "title": "快走或锻炼前后，留 5 分钟热身和缓走",
+      "body": "刚出门关节还僵、肌肉温度低，直接快步走容易拉伤或崴脚；走得心跳加速时立刻停下坐着，血液积在下肢又容易头晕。【开始前先慢走、转转肩颈和脚踝热身 5 分钟；结束前放慢步速再缓走 5 分钟，】让心率和呼吸平稳落下来。",
+      "action": "下次散步开头和收尾各放慢五分钟，给关节和心脏留出缓冲。",
+      "source": "中国疾控中心健康科普"
+    },
+    {
+      "id": "move-08",
+      "category": "move",
+      "season": "all",
+      "title": "日常挑一双合脚防滑的鞋，比买贵护具更实在",
+      "body": "鞋底过软没支撑、鞋码过大不跟脚、或者光滑平底鞋，都是走路绊倒和脚底酸痛的常见元凶。【日常走路鞋建议选鞋头宽敞不挤脚趾、鞋底有清晰防滑纹路、后跟稳固有一定支撑力、轻便透气的款式，】穿起来脚稳心才稳。",
+      "action": "出门尽量穿包裹稳当的防滑平底鞋，避免穿后跟太松的拖鞋走远路。",
+      "source": "中国疾控中心预防跌倒科普"
+    },
+    {
+      "id": "myth-01",
+      "category": "myth",
+      "season": "all",
+      "title": "隔着玻璃晒太阳，几乎合成不了维生素 D",
+      "body": "冬天在阳台隔着窗户晒太阳固然暖和舒服，但人体皮肤靠阳光里的中波紫外线（UVB）合成维生素 D，而【普通窗户玻璃会挡掉绝大多数 UVB，隔着玻璃晒几乎起不到补维生素 D 促钙吸收的作用。】天气温和时，最好走到户外或打开窗让阳光直接照在手背、小臂上。",
+      "action": "挑晴暖时段到户外或开窗晒 15—20 分钟，记得避开刺眼强光。",
+      "source": "中国营养学会 / 国家卫健委科普"
+    },
+    {
+      "id": "myth-02",
+      "category": "myth",
+      "season": "all",
+      "title": "喝乳白骨头汤不补钙，补钙大户其实是奶和豆腐",
+      "body": "熬得发白的猪骨汤看着很浓，其实泛白的是乳化脂肪，骨头里的钙极难溶进汤里，一大碗骨头汤的含钙量远远不如半杯牛奶，还附带不少油脂和嘌呤。【日常高效补钙首选每天 300—400 毫升牛奶或酸奶，以及卤水豆腐、油菜、芝麻酱等高钙食材。】",
+      "action": "今天喝一杯温牛奶或吃盘炖豆腐，比费工夫熬大骨汤补钙更实在。",
+      "source": "《中国居民膳食指南（2022）》"
+    },
+    {
+      "id": "myth-03",
+      "category": "myth",
+      "season": "winter",
+      "title": "饭菜和茶水“趁热吃”，超过 65℃ 反而伤食管",
+      "body": "“趁热吃、趁热喝”是餐桌常见客套话，但口腔和食管黏膜非常娇嫩。【世界卫生组织将 65℃ 以上的热饮列为可能致癌因素，】长期喝滚烫的茶汤或嚼烫嘴的饭菜，反复烫伤食管黏膜会增加病变风险。把饭菜吹一吹、晾到入口温热不烫嘴时最香也最安全。",
+      "action": "今天端起热茶热汤先晾两三分钟，入口温润刚刚好。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "myth-04",
+      "category": "myth",
+      "season": "all",
+      "title": "换季去医院“输液通血管”，其实并没有科学依据",
+      "body": "不少地方流传“秋冬定期挂几天活血针就能预防脑梗”，这其实是一个流传甚广的误区。【权威医学界明确指出，目前没有任何输液药物能像刷水管一样长期“疏通”动脉硬化斑块，】盲目输液反而增加过敏、静脉炎和心脏负荷。真正稳血管靠的是控好血压血脂血糖与规律生活。",
+      "action": "听说“输液冲血管”的偏方一笑而过，按医嘱规范管理三高才靠谱。",
+      "source": "国家卫健委 / 中华医学会科普"
+    },
+    {
+      "id": "myth-05",
+      "category": "myth",
+      "season": "all",
+      "title": "“无糖食品”不等于不会升血糖，配料表藏着玄机",
+      "body": "超市里标着“无蔗糖”的饼干、麦片和糕点，常让人以为可以放心多吃。实际上它们往往仍用精制面粉、淀粉或麦芽糊精制作，进入体内依然会快速转化为葡萄糖，有些还加了不少油脂来改善口感。【买点心时别只看正面“无糖”字样，顺手翻看背后配料表和碳水含量。】",
+      "action": "下次挑无糖点心先看一眼配料表，哪怕无蔗糖也要控制每次份量。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "myth-06",
+      "category": "myth",
+      "season": "all",
+      "title": "水果烂了一小块，把烂处削掉剩下的也不宜吃",
+      "body": "勤俭节约是好习惯，但对发霉腐烂的水果千万别心疼。苹果、梨、橘子一旦局部霉变，【肉眼看着完好的果肉里往往早已渗透了展青霉素等真菌毒素，削掉烂斑也未必能清除干净，】吃下去容易刺激肠胃。若是刚磕碰出的机械压伤、没有发霉异味，倒可尽快削食。",
+      "action": "买水果少量勤买趁鲜吃，发现发霉起斑的果子果断丢弃不将就。",
+      "source": "国家市场监管总局 / 健康中国科普"
+    },
+    {
+      "id": "myth-07",
+      "category": "myth",
+      "season": "all",
+      "title": "红糖和红枣补铁效果很有限，别指望它们治贫血",
+      "body": "因为颜色偏红，红糖、红枣常被当成“补血佳品”。其实红糖主要成分是蔗糖，含铁量极低；红枣虽含少量非血红素铁，但人体吸收率并不高。【真正容易被人体吸收的铁主要来自红肉（瘦牛肉、瘦猪肉）、动物血制品和肝脏，】搭配富含维 C 的新鲜蔬果吸收更好。",
+      "action": "日常饮食荤素均衡，红枣当美味小零嘴适量吃就好，不必靠它补血。",
+      "source": "中国营养学会健康科普"
+    },
+    {
+      "id": "myth-08",
+      "category": "myth",
+      "season": "all",
+      "title": "规范吃降压药不会“上瘾”，长期稳定血压才是保护",
+      "body": "不少人害怕“一旦开始吃降压药就停不掉，像上瘾一样”，于是硬扛着不吃或吃吃停停。其实降压药本身没有成瘾性，之所以需要长期服用，是因为高血压本身大多是慢性状态，【药物就像眼镜一样帮你稳住清晰视野，避免心、脑、肾在不知不觉中承受高压损伤。】",
+      "action": "用药问题只听正规医院医生的，不被流言左右，规律服药最安心。",
+      "source": "《中国高血压防治指南（2024年修订版）》"
+    },
+    {
+      "id": "season-01",
+      "category": "season",
+      "season": "winter",
+      "title": "冬日防寒护好四个部位：头颈、后背、膝盖和双脚",
+      "body": "冬天保暖并不是裹成粽子才暖和，关键在护住散热快、血管丰富或易受凉的部位。【头部和颈部遇冷风易引起血管收缩，出门戴帽围巾；后背添件轻薄马甲；双脚远离寒气穿厚底棉袜，】这四处暖和了，全身血液循环顺畅，人就不容易发冷打颤。",
+      "action": "今天出门前摸摸围巾、帽子带齐没有，进屋再一层层脱下来。",
+      "source": "国家卫健委季节健康科普"
+    },
+    {
+      "id": "season-02",
+      "category": "season",
+      "season": "winter",
+      "title": "冬天再冷也要开窗换气，每天两次每次 15 分钟",
+      "body": "冬季紧闭门窗开暖气或空调，室内二氧化碳浓度升高、空气污浊干燥，人很容易犯困、嗓子干痒，也增加了呼吸道病毒在密闭空间停留的机会。【每天挑上午十点后和下午两三点气温较高时开窗对流通风 15—20 分钟，】通风时顺手穿上外套或避开穿堂风口即可。",
+      "action": "趁今天中午暖和时开窗透十五分钟新鲜空气，屋里立刻清爽不少。",
+      "source": "中国疾控中心健康科普"
+    },
+    {
+      "id": "season-03",
+      "category": "season",
+      "season": "winter",
+      "title": "室内外温差大，出门前在楼道先缓半分钟",
+      "body": "从 20 多度的温暖室内一步跨进零下的寒风里，皮肤和呼吸道骤然受冷刺激，血压可能在短时间内迅速上冲。【出门穿戴好衣物后，不妨在单元门厅或楼道里稍微停半分钟，】让身体先适应一下偏凉的过渡温度再步入室外，给血管一个柔和的缓冲。",
+      "action": "天冷出门先拉好拉链戴好口罩围巾，在门厅缓一步再迈进寒风。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "season-04",
+      "category": "season",
+      "season": "winter",
+      "title": "冬天皮肤发痒别使劲搓澡，洗后 3 分钟涂润肤露",
+      "body": "冬季皮脂分泌减少、空气干燥，小腿和后背常常发干发痒。越痒越爱用烫水冲、使劲搓澡，反而把仅剩的天然油脂保护膜破坏掉，结果越洗越痒。【冬天洗澡不必天天用强力肥皂，水温温和，擦干后趁皮肤微湿在 3 分钟内涂上一层清爽无香润肤乳，】止痒效果立竿见影。",
+      "action": "在浴室顺手放一瓶温和身体乳，洗完澡擦干趁早抹上薄薄一层。",
+      "source": "中华医学会皮肤科健康科普"
+    },
+    {
+      "id": "season-05",
+      "category": "season",
+      "season": "winter",
+      "title": "雨雪路滑防摔倒，学“企鹅步”小步慢行最稳当",
+      "body": "遇到地面结薄冰、积雪或刚拖完的湿滑地砖，步子跨得越大重心越容易后仰滑倒。【此时要把重心微微前倾，双脚略微向外撇开，像企鹅一样小步幅慢走，双手千万别插在衣兜里，】空出双手既能随时保持平衡，万一打滑也能及时扶住身边栏杆。",
+      "action": "路遇湿滑路段放慢步频、双手放兜外，绕开反光发亮的冰面。",
+      "source": "中国疾控中心冬季防滑科普"
+    },
+    {
+      "id": "season-06",
+      "category": "season",
+      "season": "winter",
+      "title": "冬日居家用燃气和取暖器，留道缝隙防隐患",
+      "body": "一氧化碳无色无味，冬季紧闭门窗使用老式燃气热水器、煤气灶或炭火吃火锅时，最容易在不知不觉中蓄积风险；同时电暖器周边堆放衣物也易引发过热。【厨房和浴室用气务必保持通风，电暖器远离窗帘被褥、人走断电，】睡前花十秒巡一眼更安心。",
+      "action": "晚上临睡前顺手检查一遍燃气阀门和取暖器插头是否都已关妥。",
+      "source": "国家卫健委 / 应急管理科普"
+    },
+    {
+      "id": "season-07",
+      "category": "season",
+      "season": "all",
+      "title": "早晚温差大，试试“洋葱式穿衣法”最省心",
+      "body": "换季时早晨偏冷、中午出太阳又热，单穿一件厚大衣，脱了冷、穿着出汗吹风反而容易着凉。【采用“里层透气棉质 + 中层保暖抓绒或针织 + 外层防风外套”的洋葱式叠穿，】冷了加一层、热了脱一层，进出温暖商场或地铁也不容易捂出汗。",
+      "action": "出门挑几件轻便好穿脱的衣物叠穿，比套一件死沉厚衣服更舒适。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "season-08",
+      "category": "season",
+      "season": "spring",
+      "title": "风沙花粉季外出归来，进门洗脸漱口清清鼻腔",
+      "body": "冬春之交风大尘多、花粉柳絮逐渐飘散，容易诱发鼻痒打喷嚏、眼睛干涩或咳嗽。【外出遇大风戴好口罩，回家后别直接往沙发上靠，先换下外套、用温水洗洗脸、漱漱口，】必要时用生理盐水温和清洗鼻腔，把粘在表面的粉尘挡在门外。",
+      "action": "今天外出回来先洗手洗脸换家居服，把外头的尘土留在玄关。",
+      "source": "中国疾控中心健康科普"
+    },
+    {
+      "id": "care-01",
+      "category": "care",
+      "season": "all",
+      "title": "看电视刷手机，用“20-20-20”法则给眼睛放假",
+      "body": "长时间盯着发光屏幕，眨眼次数会不知不觉减少一半以上，眼睛很快干涩发酸、看远模糊。【护眼记住“20-20-20”口诀：每用眼 20 分钟，抬头向 20 英尺（约 6 米）外的窗外远眺至少 20 秒，】顺便多眨几次眼让泪膜重新润湿眼球，简单却很管用。",
+      "action": "今天看屏幕中途，记得每隔一会儿望望窗外远处绿树或天空。",
+      "source": "国家卫健委眼健康科普"
+    },
+    {
+      "id": "care-02",
+      "category": "care",
+      "season": "all",
+      "title": "每天早晚刷牙满 2 分钟，温水刷牙更护牙龈",
+      "body": "牙齿和牙龈健康直接关系到每天能不能吃得香。天冷时直接用刺骨冷水刷牙，容易刺激牙本质发酸。【建议用接近体温的温水、软毛小头牙刷，早晚各轻柔刷满 2 分钟，】牙刷刷毛每隔 3 个月左右换新一次，刷毛外翻变形后清洁力会大幅下降。",
+      "action": "顺手看看牙杯里的牙刷，如果刷毛已经卷边外翻，今天就换把新的。",
+      "source": "中华口腔医学会健康科普"
+    },
+    {
+      "id": "care-03",
+      "category": "care",
+      "season": "all",
+      "title": "牙缝塞东西少用硬牙签，改用牙线或牙缝刷更护牙",
+      "body": "饭后剔牙如果常拿尖头木牙签硬捅，很容易捅伤牙龈乳头、越剔牙缝越宽，日后反而更容易塞菜叶。【相比牙签，细软的牙线棒或软毛牙缝刷能温和带出邻面食物残渣，】配合饭后清水漱口，能大大减少牙龈出血和牙周炎风险。",
+      "action": "餐桌旁常备一盒细滑牙线棒，饭后轻柔清理牙缝再漱口。",
+      "source": "中华口腔医学会健康科普"
+    },
+    {
+      "id": "care-04",
+      "category": "care",
+      "season": "all",
+      "title": "电视声音越开越大别硬扛，保护听力从早检查开始",
+      "body": "如果最近常觉得别人说话含糊、在嘈杂环境听不清、或者看电视总要把音量调得比以前大，不必觉得不好意思或硬扛着。【听力轻度下降长期不干预，会让人不愿交流、增加孤独感，】尽早到医院耳鼻喉科做个简单听力检查，日常也要少用硬挖耳勺掏耳朵。",
+      "action": "看电视调到清晰不刺耳的音量，平时洗澡进水用棉签轻沾外耳道即可。",
+      "source": "国家卫健委耳与听力健康科普"
+    },
+    {
+      "id": "care-05",
+      "category": "care",
+      "season": "all",
+      "title": "科学晒太阳记住“影子原则”，每次 15—30 分钟",
+      "body": "日照是人体合成维生素 D 最天然经济的方式，但晒得太毒伤皮肤、晒得太短没效果。【记住简单的“影子原则”：当阳光下人的影子比身高长时（多在上午 9—11 点或下午 3—4 点），紫外线温和适宜，】每次户外晒 15—30 分钟，注意护好眼睛不直视太阳。",
+      "action": "挑阳光温和的时候下楼晒上二十来分钟，顺便补点天然维生素 D。",
+      "source": "中国营养学会健康科普"
+    },
+    {
+      "id": "care-06",
+      "category": "care",
+      "season": "winter",
+      "title": "冬天洗澡水温 38—40℃，时间控制在 15—20 分钟",
+      "body": "寒冬里泡在热气腾腾的浴室确实惬意，但水温过高、浴室密闭缺氧，会让体表血管迅速扩张、脑部供血相对减少，很容易出现胸闷、头晕甚至晕厥。【洗澡前先提前暖好浴室，水温调至 38—40℃ 体感温热即可，时间不超过 20 分钟，】浴室门不必反锁方便照应。",
+      "action": "洗澡前先在门外喝几口温水，浴室铺好防滑垫，不洗太久不贪烫。",
+      "source": "国家卫健委健康中国科普"
+    },
+    {
+      "id": "care-07",
+      "category": "care",
+      "season": "all",
+      "title": "觉得心里发闷时，下楼走 20 分钟往往就能缓过来",
+      "body": "冬日日照短，人待在屋里久了容易提不起精神或心里莫名发闷。情绪和身体是联动的，【规律的轻度户外活动和自然光照，能温和促进大脑分泌让人愉悦安定的神经递质，】哪怕只是下楼买束花、和熟人聊两句家常、晒会儿太阳，心情都会松快很多。",
+      "action": "今天挑一件让自己舒心的小事做做：听首老歌、泡壶好茶或出门走走。",
+      "source": "国家卫健委心理健康科普"
+    },
+    {
+      "id": "care-08",
+      "category": "care",
+      "season": "all",
+      "title": "常穿的外套兜里，放张小巧的“安心联系卡”",
+      "body": "平时独自出门买菜、散步或乘公交，一切顺当自然最好，但多备一层小保障总归更踏实。【在一张名片大小的硬纸卡上写好紧急联系人电话、血型以及正在长期服用的药物名称，装进常带的小包或外套内袋，】万一遇上突发低血糖或头晕，旁人能第一时间帮上忙。",
+      "action": "今天花两分钟手写一张安心小卡片，放进最常背出门的随身小包里。",
+      "source": "国家卫健委 / 红十字急救科普"
+    }
+  ]
+};
+
+    const CARD_W = 1080;
+    const CARD_H = 1520;
+    const BASE_DATE_STR = '2026-12-28'; // 周一基准日
+
+    const WEEKDAY_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const HEAVENLY_STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+    const EARTHLY_BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+    const LUNAR_DAY_NAMES = [
+      '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+      '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+      '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+    ];
+    const SEASON_SEALS = {
+      winter: ['岁寒', '知暖'],
+      spring: ['春风', '和煦'],
+      summer: ['清夏', '安康'],
+      autumn: ['秋日', '舒怀']
+    };
+    const NO_LINE_START = new Set([
+      '，', '。', '、', '；', '：', '！', '？', '）', '】', '》', '”', '’', '—', '…', '%', '℃', '.', ',', ':', ';', '!', '?', ')'
+    ]);
+    const NO_LINE_END = new Set(['（', '【', '《', '“', '‘', '(']);
+
+    // 预生成细腻宣纸噪点纹理，只初始化一次
+    let paperNoiseCanvas = null;
+    function getPaperNoiseCanvas() {
+      if (paperNoiseCanvas) return paperNoiseCanvas;
+      const c = document.createElement('canvas');
+      c.width = 240;
+      c.height = 240;
+      const g = c.getContext('2d');
+      let seed = 1337;
+      function rand() {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+      for (let i = 0; i < 1600; i++) {
+        const x = rand() * 240;
+        const y = rand() * 240;
+        const alpha = 0.012 + rand() * 0.022;
+        g.fillStyle = rand() > 0.5 ? `rgba(90, 78, 58, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+        const w = rand() > 0.85 ? 2.5 : 1.1;
+        g.fillRect(x, y, w, 1.1);
+      }
+      paperNoiseCanvas = c;
+      return c;
+    }
+
+    function getBeijingTodayStr() {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Shanghai',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      return fmt.format(new Date());
+    }
+
+    function parseYMD(str) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || '').trim());
+      if (!m) return parseYMD(getBeijingTodayStr());
+      return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+    }
+
+    function formatYMD(y, m, d) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function daysBetween(strA, strB) {
+      const a = parseYMD(strA);
+      const b = parseYMD(strB);
+      const utcA = Date.UTC(a.y, a.m - 1, a.d);
+      const utcB = Date.UTC(b.y, b.m - 1, b.d);
+      return Math.round((utcB - utcA) / 86400000);
+    }
+
+    function getWeekday(dateStr) {
+      const { y, m, d } = parseYMD(dateStr);
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    }
+
+    function getSeasonByMonth(month) {
+      if (month === 11 || month === 12 || month === 1 || month === 2) return 'winter';
+      if (month >= 3 && month <= 5) return 'spring';
+      if (month >= 6 && month <= 8) return 'summer';
+      return 'autumn';
+    }
+
+    // 经天文朔日与数学天数闭环核验的精确农历月表（覆盖 2026-12-09 至 2028-01-26）
+    const VERIFIED_LUNAR_MONTHS = [
+      { start: '2026-12-09', days: 30, ganZhi: '丙午年', month: '十一月' },
+      { start: '2027-01-08', days: 29, ganZhi: '丙午年', month: '腊月' },
+      { start: '2027-02-06', days: 30, ganZhi: '丁未年', month: '正月' },
+      { start: '2027-03-08', days: 30, ganZhi: '丁未年', month: '二月' },
+      { start: '2027-04-07', days: 29, ganZhi: '丁未年', month: '三月' },
+      { start: '2027-05-06', days: 30, ganZhi: '丁未年', month: '四月' },
+      { start: '2027-06-05', days: 29, ganZhi: '丁未年', month: '五月' },
+      { start: '2027-07-04', days: 29, ganZhi: '丁未年', month: '六月' },
+      { start: '2027-08-02', days: 30, ganZhi: '丁未年', month: '七月' },
+      { start: '2027-09-01', days: 29, ganZhi: '丁未年', month: '八月' },
+      { start: '2027-09-30', days: 29, ganZhi: '丁未年', month: '九月' },
+      { start: '2027-10-29', days: 30, ganZhi: '丁未年', month: '十月' },
+      { start: '2027-11-28', days: 30, ganZhi: '丁未年', month: '十一月' },
+      { start: '2027-12-28', days: 29, ganZhi: '丁未年', month: '腊月' },
+      { start: '2028-01-26', days: 30, ganZhi: '戊申年', month: '正月' }
+    ];
+
+    function getLunarInfo(dateStr) {
+      for (const item of VERIFIED_LUNAR_MONTHS) {
+        const diff = daysBetween(item.start, dateStr);
+        if (diff >= 0 && diff < item.days) {
+          const dayNum = diff + 1;
+          const dayLabel = LUNAR_DAY_NAMES[dayNum] || `${dayNum}日`;
+          const isLastDayOfYear = (item.month === '腊月' && dayNum === item.days);
+          return {
+            ganZhi: item.ganZhi,
+            monthLabel: item.month,
+            dayLabel,
+            dayNum,
+            isChuxi: isLastDayOfYear,
+            fullText: `${item.ganZhi} · ${item.month}${dayLabel}`
+          };
+        }
+      }
+
+      const { y, m, d } = parseYMD(dateStr);
+      const dt = new Date(Date.UTC(y, m - 1, d, 4, 0, 0));
+      try {
+        const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
+          timeZone: 'Asia/Shanghai',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        }).formatToParts(dt);
+
+        let relatedYear = y;
+        let monthStr = '';
+        let dayNum = 1;
+        for (const p of parts) {
+          if (p.type === 'relatedYear') relatedYear = Number(p.value);
+          else if (p.type === 'month') monthStr = p.value;
+          else if (p.type === 'day') dayNum = parseInt(p.value, 10);
+        }
+
+        const gzIndex = ((relatedYear - 4) % 60 + 60) % 60;
+        const ganZhi = HEAVENLY_STEMS[gzIndex % 10] + EARTHLY_BRANCHES[gzIndex % 12] + '年';
+
+        const monthMap = {
+          '一月': '正月', '1月': '正月',
+          '二月': '二月', '2月': '二月',
+          '三月': '三月', '3月': '三月',
+          '四月': '四月', '4月': '四月',
+          '五月': '五月', '5月': '五月',
+          '六月': '六月', '6月': '六月',
+          '七月': '七月', '7月': '七月',
+          '八月': '八月', '8月': '八月',
+          '九月': '九月', '9月': '九月',
+          '十月': '十月', '10月': '十月',
+          '十一月': '十一月', '11月': '十一月', '冬月': '十一月',
+          '十二月': '腊月', '12月': '腊月'
+        };
+        let normalizedMonth = monthStr;
+        const isLeap = normalizedMonth.startsWith('闰');
+        const rawMonth = isLeap ? normalizedMonth.slice(1) : normalizedMonth;
+        normalizedMonth = (isLeap ? '闰' : '') + (monthMap[rawMonth] || rawMonth);
+
+        const dayLabel = LUNAR_DAY_NAMES[dayNum] || `${dayNum}日`;
+        return {
+          ganZhi,
+          monthLabel: normalizedMonth,
+          dayLabel,
+          dayNum,
+          isChuxi: false,
+          fullText: `${ganZhi} · ${normalizedMonth}${dayLabel}`
+        };
+      } catch (e) {
+        return { ganZhi: '', monthLabel: '', dayLabel: '', dayNum: 0, isChuxi: false, fullText: '' };
+      }
+    }
+
+    function getFestivalBadge(dateStr, lunar) {
+      const { m, d } = parseYMD(dateStr);
+      if (lunar.isChuxi) return '今日除夕';
+      if (lunar.monthLabel === '正月' && lunar.dayNum === 1) return '今日春节 · 新春安康';
+      if (lunar.monthLabel === '正月' && lunar.dayNum === 15) return '今日元宵';
+      if (lunar.monthLabel === '五月' && lunar.dayNum === 5) return '今日端午';
+      if (lunar.monthLabel === '八月' && lunar.dayNum === 15) return '今日中秋';
+      if (lunar.monthLabel === '九月' && lunar.dayNum === 9) return '今日重阳';
+      if (m === 1 && d === 1) return '今日元旦 · 新年顺遂';
+      return '';
+    }
+
+    // 21世纪经典定气近似公式（兜底非查表年份）
+    const TERM_NAMES = [
+      '小寒', '大寒', '立春', '雨水', '惊蛰', '春分',
+      '清明', '谷雨', '立夏', '小满', '芒种', '夏至',
+      '小暑', '大暑', '立秋', '处暑', '白露', '秋分',
+      '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'
+    ];
+    const TERM_C_21 = [
+      5.4055, 20.12, 3.87, 18.73, 5.63, 20.646,
+      4.81, 20.1, 5.52, 21.04, 5.678, 21.37,
+      7.108, 22.83, 7.5, 23.13, 7.646, 23.042,
+      8.318, 23.438, 7.438, 22.36, 7.18, 21.94
+    ];
+
+    function getYearTerms(year) {
+      const yKey = String(year);
+      if (KB.solarTerms && KB.solarTerms[yKey]) {
+        return KB.solarTerms[yKey].map(([name, m, d]) => ({
+          name,
+          dateStr: formatYMD(year, m, d)
+        }));
+      }
+      const y2 = year % 100;
+      const leapAdjust = Math.floor((y2 - 1) / 4);
+      const leapNormal = Math.floor(y2 / 4);
+      return TERM_NAMES.map((name, idx) => {
+        const month = Math.floor(idx / 2) + 1;
+        const l = month <= 2 ? leapAdjust : leapNormal;
+        const day = Math.floor(y2 * 0.2422 + TERM_C_21[idx]) - l;
+        return { name, dateStr: formatYMD(year, month, day) };
+      });
+    }
+
+    function getSolarTermBadge(dateStr) {
+      const { y } = parseYMD(dateStr);
+      const all = [...getYearTerms(y - 1), ...getYearTerms(y), ...getYearTerms(y + 1)];
+      let current = null;
+      let next = null;
+      for (let i = 0; i < all.length; i++) {
+        const diff = daysBetween(all[i].dateStr, dateStr);
+        if (diff === 0) {
+          return { isExact: true, text: `今日${all[i].name}`, termName: all[i].name };
+        }
+        if (diff > 0) {
+          current = all[i];
+          next = all[i + 1] || null;
+        } else {
+          if (!next) next = all[i];
+          break;
+        }
+      }
+      if (current && next) {
+        const toNext = daysBetween(dateStr, next.dateStr);
+        if (toNext <= 10) {
+          return { isExact: false, text: `${current.name} · 距${next.name} ${toNext} 天`, termName: current.name };
+        }
+        const sinceCur = daysBetween(current.dateStr, dateStr);
+        return { isExact: false, text: `${current.name}第 ${sinceCur + 1} 天`, termName: current.name };
+      }
+      return { isExact: false, text: '顺时而养', termName: '' };
+    }
+
+    function getCategoryForWeekday(dow) {
+      for (const [key, cfg] of Object.entries(KB.categories)) {
+        if (cfg.weekday === dow) return key;
+      }
+      return 'diet';
+    }
+
+    function getEntriesPool(category, season) {
+      const inCat = KB.entries.filter(e => e.category === category);
+      const seasonal = inCat.filter(e => e.season === season || e.season === 'all');
+      return seasonal.length ? seasonal : inCat;
+    }
+
+    function getGreetingsPool(season) {
+      const seasonal = KB.greetings.filter(g => g.season === season || g.season === 'all');
+      return seasonal.length ? seasonal : KB.greetings;
+    }
+
+    function computeDailySelection(dateStr) {
+      const { m } = parseYMD(dateStr);
+      const dow = getWeekday(dateStr);
+      const season = getSeasonByMonth(m);
+      const dayOffset = daysBetween(BASE_DATE_STR, dateStr);
+      const weekOffset = Math.floor(dayOffset / 7);
+
+      const category = getCategoryForWeekday(dow);
+      const entryPool = getEntriesPool(category, season);
+      const entryIndex = ((weekOffset % entryPool.length) + entryPool.length) % entryPool.length;
+
+      const greetingPool = getGreetingsPool(season);
+      const greetingIndex = ((dayOffset % greetingPool.length) + greetingPool.length) % greetingPool.length;
+
+      const defaultThemeMap = { winter: 0, spring: 0, summer: 2, autumn: 3 };
+      const themeIndex = defaultThemeMap[season] ?? 0;
+
+      return {
+        dateStr,
+        season,
+        category,
+        entryIndex,
+        greetingIndex,
+        themeIndex,
+        note: ''
+      };
+    }
+
+    // 富文本解析：把【重点内容】拆分为带 highlight 标记的 token（同时保持数字/英文词组不拆断）
+    function tokenizeRichText(text) {
+      const segments = [];
+      const regex = /【([^】]+)】/g;
+      let lastIdx = 0;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          segments.push({ text: text.slice(lastIdx, match.index), highlight: false });
+        }
+        segments.push({ text: match[1], highlight: true });
+        lastIdx = regex.lastIndex;
+      }
+      if (lastIdx < text.length) {
+        segments.push({ text: text.slice(lastIdx), highlight: false });
+      }
+
+      const tokens = [];
+      const unitRegex = /[A-Za-z0-9]+(?:[—\-~./℃%][A-Za-z0-9℃%]+)*|[\s\S]/g;
+      for (const seg of segments) {
+        const units = seg.text.match(unitRegex) || [];
+        for (const u of units) {
+          tokens.push({ text: u, highlight: seg.highlight });
+        }
+      }
+      return tokens;
+    }
+
+    // 带严格中文避头尾标点的富文本折行器
+    function layoutRichLines(ctx, text, maxWidth, normalFont, boldFont) {
+      const tokens = tokenizeRichText(text);
+      const lines = [];
+      let current = [];
+      let currentW = 0;
+
+      function measureTok(tok) {
+        ctx.font = tok.highlight ? boldFont : normalFont;
+        return ctx.measureText(tok.text).width;
+      }
+
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        const w = measureTok(tok);
+
+        if (current.length > 0 && currentW + w > maxWidth) {
+          // 若当前字符不能放行首（如句号、逗号、右括号），允许略微溢出收进本行，或把前一个可断字拉到下一行
+          if (NO_LINE_START.has(tok.text)) {
+            if (currentW + w <= maxWidth + 24) {
+              current.push({ ...tok, w });
+              lines.push(current);
+              current = [];
+              currentW = 0;
+              continue;
+            } else if (current.length > 1) {
+              const moved = current.pop();
+              lines.push(current);
+              current = [moved, { ...tok, w }];
+              currentW = moved.w + w;
+              continue;
+            }
+          }
+          // 若本行末尾是不宜在行尾的左括号/左引号，顺带移至下一行开头
+          if (current.length > 1 && NO_LINE_END.has(current[current.length - 1].text)) {
+            const moved = current.pop();
+            lines.push(current);
+            current = [moved, { ...tok, w }];
+            currentW = moved.w + w;
+            continue;
+          }
+          lines.push(current);
+          current = [{ ...tok, w }];
+          currentW = w;
+        } else {
+          current.push({ ...tok, w });
+          currentW += w;
+        }
+      }
+      if (current.length > 0) lines.push(current);
+      return lines;
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawRichLines(ctx, lines, x, startY, lineHeight, fontSize, normalFont, boldFont, inkColor, accentColor, highlightBg) {
+      let y = startY;
+      for (const line of lines) {
+        // 先画连续高亮背景条，再画文字，视觉更纯净
+        let runStart = null;
+        let runW = 0;
+        let curX = x;
+        for (let i = 0; i <= line.length; i++) {
+          const tok = line[i];
+          if (tok && tok.highlight) {
+            if (runStart === null) {
+              runStart = curX;
+              runW = tok.w;
+            } else {
+              runW += tok.w;
+            }
+          } else if (runStart !== null) {
+            ctx.fillStyle = highlightBg;
+            drawRoundRect(ctx, runStart - 4, y - fontSize * 0.14, runW + 8, fontSize * 1.26, 6);
+            ctx.fill();
+            runStart = null;
+            runW = 0;
+          }
+          if (tok) curX += tok.w;
+        }
+
+        curX = x;
+        ctx.textBaseline = 'top';
+        for (const tok of line) {
+          ctx.font = tok.highlight ? boldFont : normalFont;
+          ctx.fillStyle = tok.highlight ? accentColor : inkColor;
+          ctx.fillText(tok.text, curX, y);
+          curX += tok.w;
+        }
+        y += lineHeight;
+      }
+      return y;
+    }
+
+    function drawCheckBadge(ctx, cx, cy, r, bgColor) {
+      ctx.save();
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.42, cy + r * 0.02);
+      ctx.lineTo(cx - r * 0.10, cy + r * 0.34);
+      ctx.lineTo(cx + r * 0.44, cy - r * 0.28);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHeartDot(ctx, cx, cy, r, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + r * 0.85);
+      ctx.bezierCurveTo(cx - r * 1.2, cy + r * 0.1, cx - r * 1.15, cy - r * 0.9, cx, cy - r * 0.28);
+      ctx.bezierCurveTo(cx + r * 1.15, cy - r * 0.9, cx + r * 1.2, cy + r * 0.1, cx, cy + r * 0.85);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function renderCard(state) {
+      const canvas = document.getElementById('card-canvas');
+      const ctx = canvas.getContext('2d');
+      const theme = KB.themes[state.themeIndex] || KB.themes[0];
+      const entryPool = getEntriesPool(state.category, state.season);
+      const entry = entryPool[state.entryIndex % entryPool.length];
+      const greetingPool = getGreetingsPool(state.season);
+      const greeting = greetingPool[state.greetingIndex % greetingPool.length];
+      const { y, m, d } = parseYMD(state.dateStr);
+      const weekdayText = WEEKDAY_NAMES[getWeekday(state.dateStr)];
+      const lunar = getLunarInfo(state.dateStr);
+      const festText = getFestivalBadge(state.dateStr, lunar);
+      const termBadge = festText ? { isExact: true, text: festText, termName: festText } : getSolarTermBadge(state.dateStr);
+      const categoryLabel = (KB.categories[entry.category] && KB.categories[entry.category].label) || '每日健康';
+      const sealLines = SEASON_SEALS[state.season] || ['岁岁', '安康'];
+      const noteText = (state.note || '').trim();
+
+      const SERIF = '"Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif';
+      const SANS = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif';
+
+      // 1. 宣纸底色与柔和顶光渐变
+      ctx.clearRect(0, 0, CARD_W, CARD_H);
+      const grad = ctx.createLinearGradient(0, 0, 0, CARD_H);
+      grad.addColorStop(0, theme.cardBg);
+      grad.addColorStop(0.35, theme.paper);
+      grad.addColorStop(1, theme.paperDeep);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+      // 叠一层微纸纹
+      const pat = ctx.createPattern(getPaperNoiseCanvas(), 'repeat');
+      if (pat) {
+        ctx.fillStyle = pat;
+        ctx.fillRect(0, 0, CARD_W, CARD_H);
+      }
+
+      // 2. 外框与雅致书卷四角
+      ctx.save();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 2;
+      drawRoundRect(ctx, 40, 40, CARD_W - 80, CARD_H - 80, 18);
+      ctx.stroke();
+
+      ctx.strokeStyle = theme.accent;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 2.5;
+      const cs = 22;
+      const mOut = 54;
+      const corners = [
+        [mOut, mOut, 1, 1],
+        [CARD_W - mOut, mOut, -1, 1],
+        [mOut, CARD_H - mOut, 1, -1],
+        [CARD_W - mOut, CARD_H - mOut, -1, -1]
+      ];
+      for (const [cx, cy, dx, dy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + dy * cs);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + dx * cs, cy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const leftX = 92;
+      const contentW = CARD_W - leftX * 2; // 896px
+
+      // 3. 顶部日历区
+      const dayStr = String(d).padStart(2, '0');
+      ctx.save();
+      ctx.font = `700 148px "Times New Roman", ${SERIF}`;
+      ctx.fillStyle = theme.accent;
+      ctx.textBaseline = 'top';
+      ctx.fillText(dayStr, leftX - 4, 82);
+      const dayWidth = ctx.measureText(dayStr).width;
+
+      const metaX = leftX + dayWidth + 28;
+      ctx.font = `600 34px ${SANS}`;
+      ctx.fillStyle = theme.ink;
+      ctx.fillText(`${y}年${m}月 · ${weekdayText}`, metaX, 98);
+
+      ctx.font = `400 29px ${SERIF}`;
+      ctx.fillStyle = theme.inkSub;
+      ctx.fillText(lunar.fullText || `${y}年${m}月${d}日`, metaX, 146);
+
+      // 节气胶囊
+      ctx.font = `500 24px ${SANS}`;
+      const badgeW = ctx.measureText(termBadge.text).width + 32;
+      const termH = 40;
+      ctx.fillStyle = termBadge.isExact ? theme.accent : theme.accentSoft;
+      drawRoundRect(ctx, metaX, 192, badgeW, termH, 20);
+      ctx.fill();
+      ctx.fillStyle = termBadge.isExact ? '#FFFFFF' : theme.accent;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(termBadge.text, metaX + 16, 192 + termH / 2 + 1);
+      ctx.textBaseline = 'top';
+
+      // 右上雅致方印
+      const sealSize = 82;
+      const sealX = CARD_W - leftX - sealSize;
+      const sealY = 98;
+      ctx.strokeStyle = theme.seal;
+      ctx.lineWidth = 3;
+      drawRoundRect(ctx, sealX, sealY, sealSize, sealSize, 10);
+      ctx.stroke();
+
+      ctx.strokeStyle = theme.seal;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 1.2;
+      drawRoundRect(ctx, sealX + 5, sealY + 5, sealSize - 10, sealSize - 10, 6);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = theme.seal;
+      ctx.font = `700 28px ${SERIF}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sealLines[0], sealX + sealSize / 2, sealY + sealSize * 0.33);
+      ctx.fillText(sealLines[1], sealX + sealSize / 2, sealY + sealSize * 0.69);
+      ctx.restore();
+
+      // 顶部分隔细线 + 中央菱形
+      const sepY = 278;
+      ctx.save();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(leftX, sepY);
+      ctx.lineTo(CARD_W / 2 - 18, sepY);
+      ctx.moveTo(CARD_W / 2 + 18, sepY);
+      ctx.lineTo(CARD_W - leftX, sepY);
+      ctx.stroke();
+
+      ctx.fillStyle = theme.accent;
+      ctx.beginPath();
+      ctx.moveTo(CARD_W / 2, sepY - 6);
+      ctx.lineTo(CARD_W / 2 + 6, sepY);
+      ctx.lineTo(CARD_W / 2, sepY + 6);
+      ctx.lineTo(CARD_W / 2 - 6, sepY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 4. 动态度量并自适应排布中间四个区块（问候 + 科普卡片 + 今日小建议 + 选填附言）
+      const footerLineY = 1396;
+      const availTop = 314;
+      const availBottom = footerLineY - 30;
+      const maxAvailH = availBottom - availTop;
+
+      function blockVisualH(lineCount, lineHeight, fontSize) {
+        if (lineCount <= 0) return 0;
+        return (lineCount - 1) * lineHeight + fontSize;
+      }
+
+      function measureLayout(scale) {
+        const greetSize = Math.round(37 * scale);
+        const greetLH = Math.round(58 * scale);
+        const greetFont = `500 ${greetSize}px ${SERIF}`;
+        const greetLines = layoutRichLines(ctx, greeting.text, contentW - 34, greetFont, greetFont);
+        const greetH = blockVisualH(greetLines.length, greetLH, greetSize);
+
+        const cardPadX = 50;
+        const cardPadTop = Math.round(44 * scale);
+        const cardPadBottom = Math.round(48 * scale);
+        const innerW = contentW - cardPadX * 2;
+
+        let titleSize = Math.round(42 * scale);
+        let titleLH = Math.round(58 * scale);
+        let titleFont = `700 ${titleSize}px ${SERIF}`;
+        let titleLines = layoutRichLines(ctx, entry.title, innerW, titleFont, titleFont);
+        // 避免主标题末尾出现 1~3 个字的“孤字掉行”
+        while (titleLines.length === 2 && titleLines[1].length <= 3 && titleSize > Math.round(35 * scale)) {
+          titleSize -= 2;
+          titleLH = Math.round(titleSize * 1.38);
+          titleFont = `700 ${titleSize}px ${SERIF}`;
+          titleLines = layoutRichLines(ctx, entry.title, innerW, titleFont, titleFont);
+        }
+        const titleH = blockVisualH(titleLines.length, titleLH, titleSize);
+
+        const bodySize = Math.round(34 * scale);
+        const bodyLH = Math.round(58 * scale);
+        const bodyNormalFont = `400 ${bodySize}px ${SANS}`;
+        const bodyBoldFont = `700 ${bodySize}px ${SANS}`;
+        const bodyLines = layoutRichLines(ctx, entry.body, innerW, bodyNormalFont, bodyBoldFont);
+        const bodyH = blockVisualH(bodyLines.length, bodyLH, bodySize);
+
+        const badgeRowH = Math.round(42 * scale);
+        const titleGapTop = Math.round(28 * scale);
+        const dividerGap = Math.round(28 * scale);
+        const bodyGapTop = Math.round(30 * scale);
+        const cardH = cardPadTop + badgeRowH + titleGapTop + titleH + dividerGap + bodyGapTop + bodyH + cardPadBottom;
+
+        const actionSize = Math.round(31 * scale);
+        const actionLH = Math.round(48 * scale);
+        const actionNormalFont = `500 ${actionSize}px ${SANS}`;
+        const actionBoldFont = `700 ${actionSize}px ${SANS}`;
+        const actionText = `【今日小建议：】${entry.action}`;
+        const actionLines = layoutRichLines(ctx, actionText, contentW - 118, actionNormalFont, actionBoldFont);
+        const actionPadY = Math.round(28 * scale);
+        const actionH = blockVisualH(actionLines.length, actionLH, actionSize) + actionPadY * 2;
+
+        let noteLines = [];
+        let noteH = 0;
+        const noteSize = Math.round(30 * scale);
+        const noteLH = Math.round(44 * scale);
+        const noteFont = `500 ${noteSize}px ${SERIF}`;
+        const noteBoldFont = `700 ${noteSize}px ${SERIF}`;
+        const notePadY = Math.round(22 * scale);
+        if (noteText) {
+          noteLines = layoutRichLines(ctx, `【附言：】${noteText}`, contentW - 108, noteFont, noteBoldFont);
+          noteH = blockVisualH(noteLines.length, noteLH, noteSize) + notePadY * 2;
+        }
+
+        const gaps = noteText ? 3 : 2;
+        const baseGap = Math.round(36 * scale);
+        const totalH = greetH + cardH + actionH + noteH + gaps * baseGap;
+
+        return {
+          scale, greetSize, greetLH, greetFont, greetLines, greetH,
+          cardPadX, cardPadTop, cardPadBottom, innerW, badgeRowH, titleGapTop, dividerGap, bodyGapTop,
+          titleSize, titleLH, titleFont, titleLines, titleH,
+          bodySize, bodyLH, bodyNormalFont, bodyBoldFont, bodyLines, bodyH, cardH,
+          actionSize, actionLH, actionNormalFont, actionBoldFont, actionLines, actionPadY, actionH,
+          noteSize, noteLH, noteFont, noteBoldFont, noteLines, notePadY, noteH,
+          baseGap, totalH
+        };
+      }
+
+      let L = measureLayout(1.0);
+      if (L.totalH > maxAvailH) L = measureLayout(0.95);
+      if (L.totalH > maxAvailH) L = measureLayout(0.90);
+      if (L.totalH > maxAvailH) L = measureLayout(0.85);
+
+      // 多余的垂直空间均匀分配，上下呼吸感舒展对称
+      const extraSpace = Math.max(0, maxAvailH - L.totalH);
+      const blockCount = noteText ? 3 : 2;
+      const gapBoost = Math.min(34, Math.floor(extraSpace / (blockCount + 2)));
+      const blockGap = L.baseGap + gapBoost;
+      const remainingSpace = Math.max(0, extraSpace - gapBoost * blockCount);
+      let curY = availTop + Math.floor(remainingSpace * 0.45);
+
+      // 5. 绘制问候区
+      ctx.save();
+      ctx.fillStyle = theme.accent;
+      drawRoundRect(ctx, leftX, curY + 4, 7, Math.max(24, L.greetH - 6), 4);
+      ctx.fill();
+      drawRichLines(ctx, L.greetLines, leftX + 28, curY, L.greetLH, L.greetSize, L.greetFont, L.greetFont, theme.ink, theme.accent, theme.highlightBg);
+      ctx.restore();
+      curY += L.greetH + blockGap;
+
+      // 6. 绘制核心科普主卡片
+      ctx.save();
+      ctx.shadowColor = 'rgba(30, 35, 32, 0.065)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = theme.cardBg;
+      drawRoundRect(ctx, leftX, curY, contentW, L.cardH, 22);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.5;
+      drawRoundRect(ctx, leftX, curY, contentW, L.cardH, 22);
+      ctx.stroke();
+
+      let innerY = curY + L.cardPadTop;
+      const innerX = leftX + L.cardPadX;
+
+      // 分类微胶囊
+      ctx.font = `600 ${Math.round(25 * L.scale)}px ${SANS}`;
+      const catW = ctx.measureText(categoryLabel).width + 36;
+      const catH = Math.round(42 * L.scale);
+      ctx.fillStyle = theme.accentSoft;
+      drawRoundRect(ctx, innerX, innerY, catW, catH, catH / 2);
+      ctx.fill();
+
+      ctx.fillStyle = theme.accent;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(categoryLabel, innerX + 18, innerY + catH / 2 + 1);
+
+      // 右侧小字标明“健康小科普”
+      ctx.font = `400 ${Math.round(24 * L.scale)}px ${SANS}`;
+      ctx.fillStyle = theme.inkMuted;
+      ctx.textAlign = 'right';
+      ctx.fillText('健康小科普', innerX + L.innerW, innerY + catH / 2 + 1);
+      ctx.textAlign = 'left';
+
+      innerY += L.badgeRowH + L.titleGapTop;
+
+      // 科普主标题
+      drawRichLines(ctx, L.titleLines, innerX, innerY, L.titleLH, L.titleSize, L.titleFont, L.titleFont, theme.ink, theme.accent, theme.highlightBg);
+      innerY += L.titleH + L.dividerGap;
+
+      // 卡片内部分隔细线
+      ctx.strokeStyle = theme.border;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(innerX, innerY);
+      ctx.lineTo(innerX + L.innerW, innerY);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      innerY += L.bodyGapTop;
+
+      // 科普大字正文（含关键句主题柔和底色高亮）
+      drawRichLines(
+        ctx, L.bodyLines, innerX, innerY, L.bodyLH, L.bodySize,
+        L.bodyNormalFont, L.bodyBoldFont, theme.ink, theme.accent, theme.highlightBg
+      );
+      ctx.restore();
+      curY += L.cardH + blockGap;
+
+      // 7. 绘制今日小建议横条
+      ctx.save();
+      ctx.fillStyle = theme.accentSoft;
+      drawRoundRect(ctx, leftX, curY, contentW, L.actionH, 18);
+      ctx.fill();
+
+      ctx.strokeStyle = theme.accent;
+      ctx.globalAlpha = 0.2;
+      ctx.lineWidth = 1.2;
+      drawRoundRect(ctx, leftX, curY, contentW, L.actionH, 18);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      drawCheckBadge(ctx, leftX + 46, curY + L.actionPadY + L.actionSize * 0.54, 18, theme.accent);
+      drawRichLines(
+        ctx, L.actionLines, leftX + 82, curY + L.actionPadY, L.actionLH, L.actionSize,
+        L.actionNormalFont, L.actionBoldFont, theme.ink, theme.accent, 'transparent'
+      );
+      ctx.restore();
+      curY += L.actionH + blockGap;
+
+      // 8. 若填了暖心附言，绘制低调优雅的附言条
+      if (noteText) {
+        ctx.save();
+        ctx.fillStyle = theme.cardBg;
+        drawRoundRect(ctx, leftX, curY, contentW, L.noteH, 16);
+        ctx.fill();
+
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = theme.accent;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.6;
+        drawRoundRect(ctx, leftX, curY, contentW, L.noteH, 16);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        drawHeartDot(ctx, leftX + 44, curY + L.notePadY + L.noteSize * 0.54, 11, theme.seal);
+        drawRichLines(
+          ctx, L.noteLines, leftX + 76, curY + L.notePadY, L.noteLH, L.noteSize,
+          L.noteFont, L.noteBoldFont, theme.ink, theme.seal, 'transparent'
+        );
+        ctx.restore();
+      }
+
+      // 9. 底部权威出处与收尾语
+      ctx.save();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(leftX, footerLineY);
+      ctx.lineTo(CARD_W - leftX, footerLineY);
+      ctx.stroke();
+
+      ctx.font = `400 24px ${SANS}`;
+      ctx.fillStyle = theme.inkMuted;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(`参考口径：${entry.source}`, leftX, footerLineY + 34);
+
+      ctx.textAlign = 'right';
+      ctx.font = `400 24px ${SERIF}`;
+      ctx.fillText('顺时而养 · 平安顺遂', CARD_W - leftX, footerLineY + 34);
+      ctx.restore();
+
+      // 输出为原生高清 PNG 图片，方便手机微信长按直接转发
+      const dataUrl = canvas.toDataURL('image/png');
+      const img = document.getElementById('card-preview');
+      img.src = dataUrl;
+
+      // 更新页面主色与导出元信息（供云端自动渲染脚本读取）
+      document.documentElement.style.setProperty('--accent', theme.accent);
+      window.__CARD_META__ = {
+        date: state.dateStr,
+        weekday: weekdayText,
+        lunar: lunar.fullText,
+        term: termBadge.text,
+        category: categoryLabel,
+        title: entry.title,
+        action: entry.action,
+        source: entry.source,
+        entryId: entry.id,
+        greetingId: greeting.id
+      };
+      window.__CARD_DATA_URL__ = dataUrl;
+      window.__CARD_READY__ = true;
+    }
+
+    // 初始化交互状态
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialDate = urlParams.get('date') || getBeijingTodayStr();
+    const state = computeDailySelection(initialDate);
+
+    const paramTheme = urlParams.get('theme');
+    if (paramTheme) {
+      const tIdx = KB.themes.findIndex(t => t.id === paramTheme);
+      if (tIdx >= 0) state.themeIndex = tIdx;
+    }
+    const paramNote = urlParams.get('note');
+    if (paramNote) state.note = paramNote.slice(0, 40);
+    if (urlParams.get('onlycard') === '1') {
+      document.body.classList.add('only-card');
+    }
+
+    const dateInput = document.getElementById('date-input');
+    const noteInput = document.getElementById('note-input');
+    const swatchList = document.getElementById('swatch-list');
+    const categoryBar = document.getElementById('category-bar');
+
+    function syncUI() {
+      dateInput.value = state.dateStr;
+      noteInput.value = state.note;
+
+      // 渲染配色按钮
+      swatchList.innerHTML = '';
+      KB.themes.forEach((t, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch' + (idx === state.themeIndex ? ' active' : '');
+        btn.innerHTML = `<span class="swatch-dot" style="background:${t.accent}"></span>${t.name}`;
+        btn.addEventListener('click', () => {
+          state.themeIndex = idx;
+          syncUI();
+          renderCard(state);
+        });
+        swatchList.appendChild(btn);
+      });
+
+      // 渲染分类标签（方便按兴趣直切某类科普）
+      categoryBar.innerHTML = '';
+      Object.entries(KB.categories).forEach(([key, cfg]) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'cat-chip' + (key === state.category ? ' active' : '');
+        chip.textContent = cfg.label;
+        chip.addEventListener('click', () => {
+          if (state.category === key) {
+            state.entryIndex += 1;
+          } else {
+            state.category = key;
+            state.entryIndex = 0;
+          }
+          syncUI();
+          renderCard(state);
+        });
+        categoryBar.appendChild(chip);
+      });
+    }
+
+    dateInput.addEventListener('change', () => {
+      if (!dateInput.value) return;
+      const fresh = computeDailySelection(dateInput.value);
+      const keepNote = state.note;
+      const keepTheme = state.themeIndex;
+      Object.assign(state, fresh, { note: keepNote, themeIndex: keepTheme });
+      syncUI();
+      renderCard(state);
+    });
+
+    document.getElementById('btn-next-entry').addEventListener('click', () => {
+      state.entryIndex += 1;
+      renderCard(state);
+    });
+
+    document.getElementById('btn-next-greeting').addEventListener('click', () => {
+      state.greetingIndex += 1;
+      renderCard(state);
+    });
+
+    document.getElementById('btn-reset-today').addEventListener('click', () => {
+      const fresh = computeDailySelection(getBeijingTodayStr());
+      Object.assign(state, fresh);
+      syncUI();
+      renderCard(state);
+    });
+
+    noteInput.addEventListener('input', () => {
+      state.note = noteInput.value;
+      renderCard(state);
+    });
+
+    document.getElementById('btn-clear-note').addEventListener('click', () => {
+      state.note = '';
+      noteInput.value = '';
+      renderCard(state);
+    });
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `每日健康日签_${state.dateStr}.png`;
+      a.href = window.__CARD_DATA_URL__ || document.getElementById('card-canvas').toDataURL('image/png');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    // 等字体就绪后再绘一次，确保桌面与云端字体都渲染锐利
+    syncUI();
+    renderCard(state);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => renderCard(state));
+    }
+  </script>
+</body>
+</html>
