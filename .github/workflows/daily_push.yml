@@ -1,0 +1,122 @@
+name: 每日健康日签自动生图与微信推送
+
+on:
+  schedule:
+    # 北京时间 08:20 触发（UTC 00:20），含队列与发布约 08:25-08:35 送达微信
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: "指定测试日期（YYYY-MM-DD，留空则自动取北京时间当天）"
+        required: false
+        default: ""
+      skip_notify:
+        description: "仅发布网页与图片，跳过微信推送"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "daily-health-card-pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装中文字体（思源宋体/黑体）
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          fc-cache -f
+
+      - name: 配置 Python 环境
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖与无头浏览器
+        run: |
+          pip install -q -r requirements.txt
+          playwright install chromium
+
+      - name: 渲染今日高清日签卡片
+        env:
+          TARGET_DATE: ${{ inputs.target_date }}
+        run: python scripts/daily_push.py --mode render
+
+      - name: 打包 Pages 站点文件（网页 + 今日高清图）
+        run: |
+          mkdir -p _site/daily
+          cp index.html _site/index.html
+          cp daily/today.png _site/daily/today.png
+          cp daily/latest.json _site/daily/latest.json
+
+      - name: 上传 Pages 构建产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: 上传元信息供通知步骤读取
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-meta
+          path: daily/latest.json
+
+      - name: 轻量心跳记录（防止 60 天无提交导致定时任务自动暂停）
+        run: |
+          mkdir -p daily
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > daily/heartbeat.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daily/heartbeat.txt
+          git diff --cached --quiet || git commit -m "chore: daily heartbeat"
+          git push
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 发布到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  notify:
+    needs: [build, deploy]
+    if: ${{ !inputs.skip_notify }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取推送脚本
+        uses: actions/checkout@v4
+
+      - name: 下载今日卡片元信息
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-meta
+          path: daily
+
+      - name: 配置 Python 并安装 requests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 发送微信每日提醒（附高清日签图片）
+        env:
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          SITE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          pip install -q requests
+          python scripts/daily_push.py --mode notify
